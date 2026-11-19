@@ -1,0 +1,37 @@
+# Allowlist: ignore everything, then un-ignore only the files to publish
+# (OPT/Belady + classic paging algorithms, their tests, and install files).
+# To publish another file, add a "!/path/to/file" line in the right section.
+
+/*
+
+# Top-level files
+!/.gitignore
+!/pyproject.toml
+!/requirements.txt
+
+# src/caching
+!/src/
+/src/*
+!/src/caching/
+/src/caching/*
+!/src/caching/__init__.py
+!/src/caching/utils.py
+!/src/caching/simulator.py
+
+# src/caching/algorithms
+!/src/caching/algorithms/
+/src/caching/algorithms/*
+!/src/caching/algorithms/__init__.py
+!/src/caching/algorithms/base.py
+!/src/caching/algorithms/classic.py
+!/src/caching/algorithms/offline.py
+
+# tests
+!/tests/
+/tests/*
+!/tests/test_offline.py
+!/tests/test_classic.py
+
+# Never commit these, even inside allowed folders
+__pycache__/
+*.pyc
