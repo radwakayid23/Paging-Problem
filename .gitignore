@@ -17,6 +17,9 @@
 !/src/caching/__init__.py
 !/src/caching/utils.py
 !/src/caching/simulator.py
+!/src/caching/lookahead.py
+!/src/caching/predictions.py
+!/src/caching/context.py
 
 # src/caching/algorithms
 !/src/caching/algorithms/
@@ -25,12 +28,18 @@
 !/src/caching/algorithms/base.py
 !/src/caching/algorithms/classic.py
 !/src/caching/algorithms/offline.py
+!/src/caching/algorithms/lookahead.py
+!/src/caching/algorithms/predictive.py
 
 # tests
 !/tests/
 /tests/*
 !/tests/test_offline.py
 !/tests/test_classic.py
+!/tests/test_augmented.py
+
+# Report table
+!/COMPARISON.md
 
 # Never commit these, even inside allowed folders
 __pycache__/
