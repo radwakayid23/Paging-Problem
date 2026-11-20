@@ -22,6 +22,7 @@
 !/src/caching/context.py
 !/src/caching/traces.py
 !/src/caching/experiments.py
+!/src/caching/demo.py
 
 # src/caching/algorithms
 !/src/caching/algorithms/
