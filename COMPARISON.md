@@ -31,3 +31,16 @@ Predictive Marker’s full absolute-loss bound (Lykouris and Vassilvitskii, ICML
 The square-root term is loose at \(\eta = 0\); the direct argument gives 2 there. Rohatgi (SODA 2020) improves the dependence on \(\eta\). Antoniadis et al. (ICML 2023) replace the next-arrival time by one bit per request. Neither is implemented here.
 
 Code: `LRULookahead`, `BlindOracle`, `PredictiveMarker`, and `HybridMarker`. The window is `strong_lookahead`. The two errors are `arrival_error`.
+
+## Measured
+
+`python -m caching.experiments --out results` (run from `src/`) writes one CSV per experiment. Traces are 10,000 requests over \(4k\) pages, \(k = 10\) unless stated. Every number is faults divided by OPT on the same trace.
+
+- **No future information.** On the cycle over \(k+1\) pages, LRU and FIFO are at \(k\) (3.995, 7.955, 15.625 for \(k = 4, 8, 16\)), the lower bound. Marker is at about \(H_k\) there (2.07, 2.69, 3.31), within \(2H_k\).
+- **Strong lookahead.** LRU-LA(ℓ) stays within \(k - \ell\) for every ℓ from 0 to 8 on every trace. On the cycle it falls from 9.91 at \(\ell = 0\) to 1.11 at \(\ell = 8\).
+- **Weak lookahead.** With every request repeated \(\ell + 1\) times, the weak window gives exactly LRU’s faults (9.653) for every ℓ. The strong window on the same trace gives 4.85 at \(\ell = 1\) and 1.11 at \(\ell = 8\).
+- **Prediction error.** With no error the blind oracle equals OPT and Predictive Marker is under 2 (1.39 to 1.47). As error grows, the blind oracle gets worse than LRU (up to 4.24 on the working-set trace), while Predictive Marker levels off at Marker’s ratio (about 2.13) and stays far below its bound.
+- **Error asymmetry.** Predicting too early (\(\eta^-\)) hurts the blind oracle much more than predicting too late (\(\eta^+\)). On the working-set trace, \(\eta^-/\mathrm{OPT} = 219\) gives ratio 4.24, while \(\eta^+/\mathrm{OPT} = 24{,}113\) gives 3.14. A page predicted to return soon is kept, the same failure as Lykouris and Vassilvitskii’s counterexample. Their bound counts both directions equally.
+- **Hybrid.** With no error, Hybrid(ℓ) equals Predictive Marker. With error it is always better than Predictive Marker. Against LRU-LA(ℓ) it wins at low error and loses at high error: on the working-set trace with \(\ell = 3\), 1.53 vs 1.76 at \(\sigma = 10\), and 1.85 vs 1.76 at \(\sigma = 5000\). That crossover is the proposal’s question of a short exact window versus a long noisy prediction.
+
+Noise is independent per request, of scale \(\sigma\). Adding the same delay to every prediction would raise \(\eta\) without changing which page looks furthest, so it would not affect any algorithm. Early predictions are clipped at the next step, which is why \(\eta^-\) stays small at large \(\sigma\).

@@ -20,6 +20,8 @@
 !/src/caching/lookahead.py
 !/src/caching/predictions.py
 !/src/caching/context.py
+!/src/caching/traces.py
+!/src/caching/experiments.py
 
 # src/caching/algorithms
 !/src/caching/algorithms/
@@ -37,6 +39,7 @@
 !/tests/test_offline.py
 !/tests/test_classic.py
 !/tests/test_augmented.py
+!/tests/test_experiments.py
 
 # Report table
 !/COMPARISON.md

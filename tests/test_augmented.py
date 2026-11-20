@@ -3,8 +3,9 @@ import pytest
 
 from caching.algorithms import LRU, LRULookahead, BlindOracle, HybridMarker, PredictiveMarker, opt_faults
 from caching.context import online_context
-from caching.lookahead import strong_lookahead
-from caching.predictions import arrival_error, predict_arrivals, reversed_predictions
+from caching.lookahead import strong_lookahead, weak_lookahead
+from caching.predictions import arrival_error, noisy_arrivals, reversed_predictions
+from caching import traces
 from caching.simulator import simulate
 from caching.utils import harmonic, next_occurrence
 
@@ -17,6 +18,21 @@ def test_strong_lookahead_counts_distinct_pages_not_requests():
     assert strong_lookahead(trace, 0, 2) == [1, 2, 2, 3]
     # trace ends before ell + 1 distinct pages: return the remainder
     assert strong_lookahead(trace, 3, 5) == [3]
+    assert weak_lookahead(trace, 0, 2) == [1, 2]
+
+
+def test_weak_lookahead_is_useless_when_each_request_repeats():
+    # Repeat every request ell + 1 times. On a miss the weak window shows only
+    # copies of the current page, so LRU-LA is plain LRU. The strong window still helps.
+    k, ell = 6, 3
+    trace = traces.repeat_each(traces.cyclic(400, k + 1), ell + 1)
+    lru = simulate(LRU(), trace, k).faults
+    weak = simulate(
+        LRULookahead(ell), trace, k, context_fn=online_context(trace, ell=ell, lookahead="weak")
+    ).faults
+    strong = simulate(LRULookahead(ell), trace, k, context_fn=online_context(trace, ell=ell)).faults
+    assert weak == lru
+    assert strong < lru
 
 
 def test_arrival_error_splits_the_two_directions():
@@ -27,13 +43,31 @@ def test_arrival_error_splits_the_two_directions():
     assert err.eta_minus == 1
     assert err.eta == 3
 
-    trace = [1, 2, 1, 3, 2]
-    late = predict_arrivals(trace, late=4)
-    early = predict_arrivals(trace, early=4)
-    assert arrival_error(next_occurrence(trace), late).eta_minus == 0
-    assert arrival_error(next_occurrence(trace), late).eta_plus > 0
-    assert arrival_error(next_occurrence(trace), early).eta_plus == 0
-    assert arrival_error(next_occurrence(trace), early).eta_minus > 0
+    rng = np.random.default_rng(0)
+    trace = rng.integers(0, 10, size=300).tolist()
+    y = next_occurrence(trace)
+    late = arrival_error(y, noisy_arrivals(trace, 20, "late", rng=np.random.default_rng(1)))
+    early = arrival_error(y, noisy_arrivals(trace, 20, "early", rng=np.random.default_rng(1)))
+    assert late.eta_minus == 0 and late.eta_plus > 0
+    assert early.eta_plus == 0 and early.eta_minus > 0
+    assert arrival_error(y, noisy_arrivals(trace, 0)).eta == 0
+
+
+def test_noisy_predictions_never_point_at_the_past():
+    trace = traces.uniform(500, 20, np.random.default_rng(2))
+    for direction in ("late", "early", "both"):
+        preds = noisy_arrivals(trace, 1000, direction, rng=np.random.default_rng(3))
+        assert (preds >= np.arange(len(trace)) + 1).all()
+
+
+def test_noise_that_reorders_predictions_hurts_the_blind_oracle():
+    # a constant shift would leave the order (and the faults) unchanged
+    trace = traces.zipf(3000, 40, np.random.default_rng(4))
+    k = 10
+    opt = opt_faults(trace, k)
+    preds = noisy_arrivals(trace, 1000, "both", rng=np.random.default_rng(5))
+    blind = simulate(BlindOracle(), trace, k, context_fn=online_context(trace, predictions=preds)).faults
+    assert blind > opt
 
 
 def test_lru_la_zero_matches_lru():

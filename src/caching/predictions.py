@@ -50,24 +50,33 @@ def arrival_error(true_next: np.ndarray, predicted_next: np.ndarray) -> ArrivalE
     )
 
 
-def predict_arrivals(trace, *, late: int = 0, early: int = 0) -> np.ndarray:
-    """True next-arrival times, shifted in one direction.
+DIRECTIONS = ("late", "early", "both")
 
-    ``late`` adds that many steps to every prediction (pure ``η+``).
-    ``early`` subtracts that many, but never predicts a time at or before the
-    request itself (pure ``η-``, clipped). Pass only one of the two.
+
+def noisy_arrivals(trace, sigma: float, direction: str = "both", rng=None) -> np.ndarray:
+    """True next-arrival times plus independent noise of scale ``sigma`` per request.
+
+    ``"late"`` adds ``|N(0, σ)|`` (only ``η+``). ``"early"`` subtracts it (only
+    ``η-``). ``"both"`` adds ``N(0, σ)``. A prediction is never earlier than
+    the request after it.
+
+    Each request gets its own noise. Shifting every prediction by the same
+    amount would raise ``η`` without changing which page looks furthest, so
+    it would not affect any of these algorithms.
     """
-    if late < 0 or early < 0:
-        raise ValueError("late and early must be >= 0")
-    if late and early:
-        raise ValueError("shift in one direction, or pass a custom prediction array")
+    if sigma < 0:
+        raise ValueError("sigma must be >= 0")
+    if direction not in DIRECTIONS:
+        raise ValueError(f"direction must be one of {DIRECTIONS}, got {direction!r}")
+    rng = rng if rng is not None else np.random.default_rng()
     y = next_occurrence(trace).astype(np.float64)
-    if late:
-        return y + late
-    if early:
-        t = np.arange(len(y))
-        return np.maximum(y - early, t + 1)
-    return y
+    noise = rng.normal(0.0, sigma, size=len(y)) if sigma > 0 else np.zeros(len(y))
+    if direction == "late":
+        noise = np.abs(noise)
+    elif direction == "early":
+        noise = -np.abs(noise)
+    t = np.arange(len(y))
+    return np.maximum(y + noise, t + 1)
 
 
 def reversed_predictions(trace) -> np.ndarray:
