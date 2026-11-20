@@ -136,12 +136,14 @@ class PredictiveMarker(Marker):
                 raise RuntimeError(f"{self.name}: stale page {page!r} has no blame chain")
             self.chain_len[c] += 1
             trust = self.chain_len[c] <= harmonic(self.k)
-            victim = self._pick(ctx, randomize=not trust)
         else:
             self.n_clean += 1
             c = self.n_clean
             self.chain_len[c] = 1
-            victim = self._pick(ctx, randomize=False)
+            trust = True
+        victim = self._pick(ctx, randomize=not trust)
+        #: "prediction" or "random", for explaining a single eviction
+        self.last_rule = "prediction" if trust else "random"
         self.chain_of[victim] = c
         return [victim]
 

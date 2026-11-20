@@ -4,8 +4,9 @@
 
 Cache size 3, requests 1 2 3 4 1. At request 4 the cache is full {1, 2, 3}
 and something must go. Page 1 comes back next, so the right choice is to
-keep it. The predictor is wrong about page 1: it says page 1 returns far in
-the future.
+keep it. The predictor is wrong about page 1: it says page 1 returns at
+t=100. It is right about every other request: they do not come back before
+the trace ends (t=5).
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from caching.simulator import simulate
 
 TRACE = [1, 2, 3, 4, 1]
 K = 3
-PREDICTIONS = [100, 1, 1, 0, 0]
+PREDICTIONS = [100, 5, 5, 5, 5]
 
 
 def main() -> None:
