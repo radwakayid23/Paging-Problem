@@ -6,7 +6,8 @@
 
 Every number is (faults of the algorithm) / (faults of Belady's OPT) on the
 same trace, averaged over seeds for randomized algorithms and noisy
-predictions. Each table has the proved bound next to the measured ratio.
+predictions. Columns ending in " sd" are the sample standard deviation of that
+ratio over the seeds. Each table has the proved bound next to the measured ratio.
 
 1. Cache size: LRU, FIFO, and Marker as ``k`` changes.
 2. Lookahead: LRU-LA(ℓ) for ``ℓ = 0 .. k-2``, and weak vs strong windows on
@@ -52,6 +53,12 @@ def mean_faults(make, trace, k, seeds, context_fn=None) -> float:
     return float(np.mean([simulate(make(), trace, k, seed=s, context_fn=context_fn).faults for s in seeds]))
 
 
+def sd(values) -> float:
+    """Sample standard deviation over seeds (0 for a single value)."""
+    values = list(values)
+    return float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
+
+
 def make_traces(n: int, k: int, seed: int) -> dict:
     rng = np.random.default_rng(seed)
     n_pages = 4 * k
@@ -69,6 +76,7 @@ def exp_cache_size(n: int, ks, seeds) -> list:
     for k in ks:
         for name, trace in make_traces(n, k, seed=k).items():
             opt = opt_faults(trace, k)
+            marker = [simulate(Marker(), trace, k, seed=s).faults for s in seeds]
             rows.append(
                 {
                     "trace": name,
@@ -76,7 +84,8 @@ def exp_cache_size(n: int, ks, seeds) -> list:
                     "OPT": opt,
                     "LRU": mean_faults(LRU, trace, k, [0]) / opt,
                     "FIFO": mean_faults(FIFO, trace, k, [0]) / opt,
-                    "Marker": mean_faults(Marker, trace, k, seeds) / opt,
+                    "Marker": float(np.mean(marker)) / opt,
+                    "Marker sd": sd(marker) / opt,
                     "bound LRU/FIFO": k,
                     "bound Marker": round(2 * harmonic(k), 2),
                 }
@@ -158,7 +167,9 @@ def exp_prediction_error(n: int, k: int, sigmas, seeds) -> list:
                         "eta+/OPT": float(np.mean(eta_p)) / opt,
                         "eta-/OPT": float(np.mean(eta_m)) / opt,
                         "BlindOracle": float(np.mean(blind)) / opt,
+                        "BlindOracle sd": sd(blind) / opt,
                         "PredictiveMarker": float(np.mean(pm)) / opt,
+                        "PredictiveMarker sd": sd(pm) / opt,
                         "Marker": marker,
                         "LRU": lru,
                         "PM bound": pm_bound(eta, opt, k),
@@ -199,8 +210,10 @@ def exp_hybrid(n: int, k: int, ells, sigmas, seeds) -> list:
                         "ell": ell,
                         "sigma": sigma,
                         "PredictiveMarker": float(np.mean(pm)) / opt,
-                        f"LRU-LA": la / opt,
+                        "PredictiveMarker sd": sd(pm) / opt,
+                        "LRU-LA": la / opt,
                         "Hybrid": float(np.mean(hy)) / opt,
+                        "Hybrid sd": sd(hy) / opt,
                     }
                 )
     return rows

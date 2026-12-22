@@ -8,6 +8,7 @@
 !/.gitignore
 !/pyproject.toml
 !/requirements.txt
+!/README.md
 
 # src/caching
 !/src/
@@ -24,6 +25,7 @@
 !/src/caching/experiments.py
 !/src/caching/demo.py
 !/src/caching/stepper.py
+!/src/caching/plots.py
 
 # src/caching/algorithms
 !/src/caching/algorithms/
@@ -44,8 +46,10 @@
 !/tests/test_experiments.py
 !/tests/test_stepper.py
 
-# Report table
+# Report table, results and figures
 !/COMPARISON.md
+!/results/
+!/figures/
 
 # Never commit these, even inside allowed folders
 __pycache__/
