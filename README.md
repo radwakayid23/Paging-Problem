@@ -62,7 +62,24 @@ deviation over those seeds.
 | `2_lookahead.csv` | Sec. 6, Fig. `fig_lookahead` (a) | LRU-LA(ℓ) for ℓ = 0..8 on four traces |
 | `2b_weak_vs_strong.csv` | Sec. 6, Fig. `fig_lookahead` (b) | weak vs strong windows on the trace that repeats each request ℓ+1 times |
 | `3_prediction_error.csv` | Sec. 6, Table 1, Fig. `fig_error` | blind oracle and Predictive Marker under early-only and late-only noise |
-| `4_hybrid.csv` | Sec. 6, Table 2, Fig. `fig_hybrid` | Predictive Marker, LRU-LA(ℓ), Hybrid(ℓ) under two-sided noise |
+| `4_hybrid.csv` | Sec. 6, Fig. `fig_hybrid` | Predictive Marker, LRU-LA(ℓ), Hybrid(ℓ) under two-sided noise |
+
+Tables 3 and 4 come from two test files, which print their values when run
+directly. Run from the repository root:
+
+```bash
+python tests/test_max_error.py    # Table 3, a few seconds
+python tests/test_bijective.py    # Table 4, about 12 s
+```
+
+| Script | Report | Contents |
+| --- | --- | --- |
+| `test_max_error.py` | Sec. 7.1, Table 3 | blind oracle, Predictive Marker and Hybrid(3) under noise of equal average size but different maximum error |
+| `test_bijective.py` | Sec. 7.4, Table 4 | LRU, FIFO, LRU with lookahead and OPT on all 4^10 sequences of length 10 over 4 pages, k = 3 |
+
+`test_max_error.py` uses its own drifting trace, described at the top of the
+file, not the working-set trace below. `pytest` checks the values of both
+tables.
 
 ### Setup
 
