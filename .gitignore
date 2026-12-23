@@ -45,6 +45,7 @@
 !/tests/test_augmented.py
 !/tests/test_bijective.py
 !/tests/test_experiments.py
+!/tests/test_max_error.py
 !/tests/test_stepper.py
 
 # Report table, results and figures
